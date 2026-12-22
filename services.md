@@ -143,8 +143,8 @@ Lower NDR = more accurate imputation. Measured on the
 
 ::: tip The 20× size paradox
 AGR contains ~**20× fewer samples** than TOPMed --
-yet achieves **lower** SSA discordance and halves
-TOPMed's NDR. A panel 20× larger drawn from a
+yet achieves **lower** SSA discordance and cuts
+TOPMed's NDR by more than a third. A panel 20× larger drawn from a
 Eurocentric distribution under-performs a small,
 well-matched African panel. Population match > panel
 size.
@@ -180,7 +180,7 @@ Mendelian discovery).
 SNP imputation *yield* -- how many imputed positions
 you recover -- varied significantly between **East**,
 **West**, and **South** African populations,
-reinforcing the point from [theory §1](/theory#_1-african-genetic-diversity-10-min):
+reinforcing the point from [theory §1](/theory#african-genetic-diversity):
 sub-continental structure is real and it affects
 analytical outcomes, not just figure captions.
 

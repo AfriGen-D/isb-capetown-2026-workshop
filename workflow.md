@@ -123,9 +123,10 @@ widget:
 - [ ] Download results and inspect:
   - [ ] **Manhattan plot:** visibly thin / sparse --
     gaps across chr22, hard to see a signal
-  - [ ] **QQ plot:** most points hug the identity
-    line (no inflation), but the low-p tail is
-    truncated because there aren't enough variants
+  - [ ] **QQ plot:** points rise well above the
+    identity line (λ about 2.5). The phenotype is
+    confounded with population, and this run has
+    no ancestry covariates
 - [ ] Save the plots -- you will compare them with
   the post-imputation plots at step 4
 - [ ] Note the **total variant count** used in GWAS
@@ -179,7 +180,7 @@ using the H3Africa reference panel.
   the sparse VCF to flag positions where your `REF`
   disagrees with the panel's `REF` -- swap or drop
   before submitting
-  ([tutorial §4.3.2](/tutorial#allele-switch-checker-checkref))
+  ([tutorial §4.3.2](/tutorial#allele-switch-checker))
 - [ ] Sample count within service limits (≤ 110,000
   samples for the legacy service; verify FedImpute
   limits on the day)
@@ -286,7 +287,7 @@ set.
   skew lower
 - [ ] Apply the standard filter: **R² > 0.3** (keep)
   or R² > 0.8 (stringent) -- see
-  [tutorial §9](/tutorial#9-quality-assessment)
+  [tutorial §9](/tutorial#_9-quality-assessment)
 - [ ] Save the filtered imputed VCF for step 4
 
 ### Verify
@@ -367,20 +368,21 @@ Re-submit **GWAS Training** with the imputed input:
 
 - [ ] Manhattan plot shows **much denser coverage**
   across chr22 -- gaps filled in
-- [ ] QQ plot tail extends to smaller p-values --
-  more statistical power
-- [ ] Genomic inflation factor (λ) should still be
-  close to 1.0 (not inflated by imputation)
+- [ ] QQ plot tail extends to smaller p-values as
+  more variants are tested
+- [ ] λ stays high (about 2.5): imputation does not
+  remove confounding by population. Do not read
+  the peaks as real associations
+  ([why](/tutorial#live-walkthrough-sparse-vs-imputed-chr22-661-samples))
 - [ ] Compare side-by-side with baseline from step 1
   -- this is the *teaching moment*
 - [ ] Variant count used in GWAS: imputed >> baseline
   (note the magnitude of the increase)
 
-::: warning If the QQ plot is inflated
-Over-inflation (λ >> 1) after imputation usually
-means: a low-quality R² bin slipped through (raise
-the R² threshold), or population-structure
-correction was dropped -- include PCs if not already.
+::: warning Why the QQ plot is inflated
+With this dataset, λ >> 1 comes from population
+structure: most cases are from two populations.
+Add principal components as covariates.
 :::
 
 ---
@@ -508,10 +510,12 @@ exercises mapped onto this step's checklist.
   it)
 - [ ] Your gnomAD-AFR "flat" value is meaningfully
   different from the AGVD cluster-specific value
-- [ ] For a candidate pathogenic variant: check
-  whether the AGVD African-cluster MAF crosses ACMG
-  **BA1** (>5%) or **BS1** (>1%) thresholds -- would
-  you classify differently using AGVD vs gnomAD?
+- [ ] For a candidate pathogenic variant: compare
+  the AGVD African-cluster MAF with the **BA1** and
+  **BS1** thresholds for that gene (ClinGen expert
+  panels set gene-specific ones; the general BA1
+  cut-off is >5%) -- would you classify differently
+  using AGVD vs gnomAD?
 
 ::: tip The workshop's payoff
 A variant can be "rare globally" and "common in West

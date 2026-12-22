@@ -769,8 +769,9 @@ A pre-imputation QC step that reconciles the target
 VCF's REF/ALT orientation against the reference
 panel it will be imputed against.
 
-- **Detects:** strand flips (A↔T, C↔G ambiguity),
-  allele switches (REF/ALT swapped relative to the
+- **Detects:** strand flips (e.g. A/G reported as
+  T/C; A/T and C/G sites are ambiguous because a
+  flip looks identical), allele switches (REF/ALT swapped relative to the
   panel), and sites with invalid alleles.
 - **Resolves:** either *corrects* the site
   (recommended; swaps REF/ALT to match the panel)
@@ -1586,33 +1587,33 @@ manipulations in one pipeline.
 
 ### 9.2 Plotting R² Distribution (Hands-on)
 
-Use the provided Jupyter notebook to visualize imputation quality.
+Plot the R² distribution from the imputed VCF. First
+pull the R² values out with `bcftools`:
 
-**Open the notebook:** `plot_r2_distribution.ipynb`
-
-```python
-# Required libraries
-import pandas as pd
-import matplotlib.pyplot as plt
-import re
-
-# Read the info file
-info_file = "your_imputed_data.info.gz"
+```bash
+bcftools query -f '%INFO/R2\n' chr_22.dose.vcf.gz > r2.txt
 ```
 
-**Steps in the notebook:**
+Then plot them (needs `pandas` and `matplotlib`):
 
-1. Load the info file
-2. Extract R² values
-3. Create a histogram of R² distribution
-4. Add quality threshold line (R² = 0.3)
-5. Save the plot
+```python
+import pandas as pd
+import matplotlib.pyplot as plt
 
-**Expected output:**
+r2 = pd.read_csv("r2.txt", header=None, names=["R2"])
+plt.hist(r2["R2"], bins=50)
+plt.axvline(0.3, color="red", linestyle="--", label="R² = 0.3")
+plt.xlabel("Imputation R²")
+plt.ylabel("Variants")
+plt.legend()
+plt.savefig("r2_distribution.png", dpi=150)
+```
 
-- Histogram showing R² distribution
-- Most variants should cluster near R² = 1.0
-- Red dashed line at R² = 0.3 cutoff
+**What to look for:**
+
+- How many variants sit above and below the R² = 0.3 line
+- A group of well-imputed variants near R² = 1.0
+- A tail of low-R² variants, mostly rare ones
 
 ### 9.3 Filtering by Quality
 
@@ -1625,14 +1626,14 @@ field, so `bcftools` can filter in place:
 bcftools view \
   -e 'INFO/R2<0.3' \
   -Oz -o chr22.imputed.r2filt.vcf.gz \
-  chr22.dose.vcf.gz
+  chr_22.dose.vcf.gz
 bcftools index -t chr22.imputed.r2filt.vcf.gz
 
 # Stricter cutoff for fine-mapping (R² > 0.8)
 bcftools view \
   -e 'INFO/R2<0.8' \
   -Oz -o chr22.imputed.r2hi.vcf.gz \
-  chr22.dose.vcf.gz
+  chr_22.dose.vcf.gz
 ```
 
 Some platforms ship the per-variant metrics in a
@@ -1674,13 +1675,13 @@ the list of variant IDs that clear your R² threshold.
 
 ### 🏋️ Exercise 5: Generate R² Distribution Plot
 
-**Task:** Use the Jupyter notebook to create an R² distribution plot.
+**Task:** Create an R² distribution plot with the commands in §9.2.
 
 **Steps:**
 
-1. Open `plot_r2_distribution.ipynb`
-2. Update the file path to your downloaded .info file
-3. Run all cells
+1. Extract the R² values with `bcftools query`
+2. Run the plotting script
+3. Open `r2_distribution.png`
 4. Examine the histogram
 
 <details>
@@ -1745,6 +1746,22 @@ statistics with `gwaslab` for publication.
 
 ### Live walkthrough: sparse vs imputed (chr22, 661 samples)
 
+::: danger Read this before interpreting the results below
+The tutorial phenotype is **almost entirely confounded with population**.
+Cases are 61 of 61 ASW, 81 of 99 LWK and 11 of 108 YRI samples; ACB, ESN,
+GWD and MSL have none (population labels from the 1000 Genomes sample
+panel). A test without ancestry covariates therefore finds variants that
+differ between populations, whether or not they affect the trait. That is
+why λ is about 2.5.
+
+We re-checked the **sparse** input: λ fell from 2.75 with no covariates to
+1.12 with 10 principal components, and **no variant stayed genome-wide
+significant**, including chr22:36276581. That check used a logistic score
+test, not the FedImpute pipeline, and was not repeated on the imputed data.
+Treat every "signal" on this page as a lesson in population stratification,
+not as a finding.
+:::
+
 Running the pipeline twice -- once on the 4,423-
 variant sparse input and once on the R²>0.5-
 filtered imputed dose VCF (19,171 variants) --
@@ -1755,8 +1772,8 @@ built around:
 | --- | --- | --- |
 | Variants analysed | **889** (post-PLINK QC) | **15,779** (post-PLINK QC) |
 | Top hit | chr22:36276581 (p = 1.74e-11) | chr22:36276581 (p = 5.97e-11) |
-| Variants at p < 5e-8 | 1 | **5** (chr22:36276581, 36281936, 36282430, 50237830-40142) |
-| New locus revealed | -- | **chr22:50.2Mb region** (3 genome-wide-sig SNPs, invisible in sparse) |
+| Variants at p < 5e-8 | 1 | **5** (36276581 plus the four neighbours below) |
+| Near chr22:50.2 Mb | -- | 3 SNPs at p ≈ 8.6e-8, **not** genome-wide significant |
 | Nearby fine-mapping at top locus | 1 peak SNP | 4 peak SNPs within 10 kb (36276230, 36276581, 36279104, 36281936, 36282430) |
 | Genomic inflation λ | 2.54 | 2.52 |
 | Wall-clock | 1m 34s | 2m 3s |
@@ -1775,21 +1792,17 @@ built around:
 
 Two visual read-outs dominate:
 
-1. The Manhattan plot's gap-filled skyline effect --
-   the sparse baseline has wide empty stretches
-   across chr22; the imputed version fills them in
-   and shows a *second* genome-wide-significant
-   cluster near 50.2 Mb that the sparse sample
-   rate simply couldn't see.
-2. The QQ tail extends further on the imputed run
-   -- more low p-values, unchanged λ, consistent
-   with added power rather than added confounding.
+1. The Manhattan plot fills in: the sparse baseline
+   has wide empty stretches across chr22, and the
+   imputed version covers them.
+2. λ stays near 2.5 in both runs. Imputation adds
+   density; it does **not** remove confounding, and
+   the extra low p-values inherit it.
 
-### 10.2 Using the GWAS Visualization Notebook (Hands-on)
+### 10.2 Plotting GWAS results with gwaslab (Hands-on)
 
-**Open the notebook:** `gwas_visualization.ipynb`
-
-This notebook uses the `gwaslab` package for publication-quality plots.
+These snippets use the `gwaslab` package (`pip install gwaslab`). Set
+`results_file` to the `.glm.firth` file from your GWAS run.
 
 #### Step 1: Load GWAS Results
 
@@ -1870,8 +1883,8 @@ sumstats.plot_mqq(
 #### Step 4: Combined Plot
 
 ```python
-# Create publication-ready combined figure
-# (See notebook for full implementation)
+# Manhattan and QQ side by side
+sumstats.plot_mqq(mode="mqq", save="combined.png", dpi=300)
 ```
 
 ### 10.3 Saving Your Visualizations
@@ -1921,11 +1934,11 @@ All plots are saved as PNG files with 300 DPI resolution, suitable for:
 
 ### 🏋️ Exercise 6: Create GWAS Visualizations
 
-**Task:** Generate Manhattan and QQ plots using the provided notebook.
+**Task:** Generate Manhattan and QQ plots with the snippets in §10.2.
 
 **Steps:**
 
-1. Open `gwas_visualization.ipynb`
+1. Copy the snippets into a script or notebook
 2. Run the cells to load the sample GWAS results
 3. Generate the Manhattan plot
 4. Generate the QQ plot
@@ -1945,12 +1958,12 @@ For the sample data, you should see:
 <details>
 <summary><strong>🎯 Challenge: Create a Combined Figure</strong></summary>
 
-**Advanced Task:** Modify the notebook to create a single figure with:
+**Advanced Task:** Extend your script to create a single figure with:
 
 - Manhattan plot on the left (80% width)
 - QQ plot on the right (20% width)
 
-See the "Combined Plot" section in the notebook for implementation hints.
+See "Step 4: Combined Plot" in §10.2 for implementation hints.
 
 </details>
 
@@ -2020,7 +2033,7 @@ Validate REF/ALT allele orientation against the reference panel:
 
 **What it checks:**
 - REF/ALT allele orientation matches reference genome
-- Strand flips (A/T, C/G ambiguous SNPs)
+- Strand flips (A/T and C/G SNPs are ambiguous and cannot be resolved from alleles alone)
 - Allele switches (REF and ALT swapped)
 
 **Options:**
@@ -2098,6 +2111,11 @@ hosted **GWAS Training** pipeline (§10):
 
 ### 11.5 Post-GWAS: Results Comparison
 
+::: warning
+These results are confounded by population (λ ≈ 2.5). See the
+[note in §10](#live-walkthrough-sparse-vs-imputed-chr22-661-samples) before interpreting them.
+:::
+
 #### Key Differences in Manhattan Plots
 
 | Metric | Sparse Data | Imputed Data (R² > 0.5) |
@@ -2106,7 +2124,7 @@ hosted **GWAS Training** pipeline (§10):
 | **Top signal** | chr22:36276581 (p = 1.74 × 10⁻¹¹) | chr22:36276581 (p = 5.97 × 10⁻¹¹) |
 | **Variants at p < 5 × 10⁻⁸** | 1 | **5** |
 | **Fine-mapping at top locus** | 1 peak SNP | 4 adjacent peak SNPs within 10 kb (36276230, 36279104, 36281936, 36282430) |
-| **New locus revealed** | — | **chr22:50.2 Mb region** (3 sig SNPs: 50237830, 50239025, 50240142) |
+| **Near chr22:50.2 Mb** | — | 3 SNPs at p ≈ 8.6 × 10⁻⁸, below genome-wide significance |
 | **Density** | thin / sparse | dense skyline |
 | **Genomic inflation λ** | 2.54 | 2.52 |
 
@@ -2130,12 +2148,12 @@ hosted **GWAS Training** pipeline (§10):
   (p = 5.97 × 10⁻¹¹) -- now *fine-mapped* with four
   adjacent SNPs also p < 5 × 10⁻⁸
   (chr22:36276230, 36279104, 36281936, 36282430)
-- **NEW locus at chr22:50.2 Mb** -- three SNPs at
-  p ≈ 8.6 × 10⁻⁸ (50237830, 50239025, 50240142)
-  that were invisible in the sparse baseline
+- A cluster near chr22:50.2 Mb: three SNPs at
+  p ≈ 8.6 × 10⁻⁸ (50237830, 50239025, 50240142).
+  This is **not** below 5 × 10⁻⁸
 - Much denser coverage across the chromosome
-- λ = 2.52 (unchanged vs sparse) -- the added
-  variants bring power, not confounding
+- λ = 2.52 (unchanged vs sparse) -- the confounding
+  is still there
 
 #### QQ plots
 
@@ -2152,7 +2170,7 @@ more bins of tested variants, same λ.
 |---------|-------------|--------------|
 | Primary signal detected | ✅ Yes | ✅ Yes |
 | Fine-mapping at top locus | ❌ 1 SNP only | ✅ 4 adjacent peak SNPs |
-| Second independent locus | ❌ No | ✅ **chr22:50.2 Mb (NEW)** |
+| Second genome-wide-significant locus | ❌ No | ❌ No (chr22:50.2 Mb is p ≈ 8.6 × 10⁻⁸) |
 | Suggestive signals visible | Few | Many |
 
 ### 11.7 Interpretation
@@ -2167,17 +2185,16 @@ more bins of tested variants, same λ.
 >    genome-wide-significant SNPs within 10 kb, which
 >    would support LD-based credible-set analyses
 >    and downstream colocalisation with eQTLs.
-> 2. **A second independent locus is revealed.**
->    chr22:50.2 Mb has three genome-wide-significant
->    SNPs in the imputed data that the 4,423-variant
->    sparse baseline could not see.
+> 2. **The stratification does not go away.** λ is
+>    about 2.5 before and after imputation. A high λ
+>    that is unchanged means the confounding is
+>    unchanged, not that the new signals are real.
 >
-> Both are driven by one mechanism -- imputation
-> raises chr22 coverage from ~900 analysed variants
-> to ~16,000 at the R² > 0.5 filter (~4×) or ~37,000
-> at R² > 0.3 (~40×). With an unchanged genomic
-> inflation factor (λ ≈ 2.5 in both), the extra
-> signals reflect power, not confounding.
+> Imputation raises chr22 coverage from ~900 analysed
+> variants to ~16,000 at the R² > 0.5 filter, so more
+> variants cross any threshold, confounded or not.
+> Rerun both analyses with principal components as
+> covariates before reading anything into a peak.
 
 ### 11.8 Practical Implications
 
@@ -2220,21 +2237,21 @@ Wall-clock from the reference run:
 <details>
 <summary><strong>Question 1:</strong> How many times more variants were available after imputation?</summary>
 
-**Answer:** Minimac4 emitted **726,241 imputed variants** from the 4,423-variant sparse input (**~164×**) on the full v6 panel. After the R² > 0.5 discovery filter (the one used in §11.4's GWAS run), 19,171 variants survive -- still ~4× the sparse input and enough to reveal the second locus. Tighter filters (R² > 0.8) leave ~4,600 variants, fine-mapping-grade only.
+**Answer:** Minimac4 emitted **726,241 imputed variants** from the 4,423-variant sparse input (**~164×**) on the full v6 panel. After the R² > 0.5 discovery filter (the one used in §11.4's GWAS run), 19,171 variants survive -- still ~4× the sparse input and enough to fill in the gaps in the plot. Tighter filters (R² > 0.8) leave ~4,600 variants, fine-mapping-grade only.
 
 </details>
 
 <details>
-<summary><strong>Question 2:</strong> Why were the new signals at chr22:50.2 Mb only detected after imputation?</summary>
+<summary><strong>Question 2:</strong> Three SNPs near chr22:50.2 Mb appear only after imputation, at p ≈ 8.6 × 10⁻⁸ with λ ≈ 2.5. Is this a new locus?</summary>
 
-**Answer:** The 4,423-variant sparse array simply did not contain variants in strong LD with the causal SNP in the 50.2 Mb region, so the locus was effectively invisible pre-imputation. Minimac4 filled in chr22 at much higher density; at the R² > 0.5 filter, 15,779 variants reach the GWAS post-PLINK-QC cut, including three at p ≈ 8.6 × 10⁻⁸ around 50.2 Mb. This is the canonical "imputation reveals untyped causal regions" result.
+**Answer:** No. 8.6 × 10⁻⁸ does not pass the 5 × 10⁻⁸ threshold, and with λ ≈ 2.5 even variants that pass it cannot be trusted. Imputation made these positions testable; whether they are associated needs an analysis that corrects for ancestry and an independent replication.
 
 </details>
 
 <details>
 <summary><strong>Question 3:</strong> Both analyses detected the primary signal at chr22:36276581. Does this mean imputation wasn't necessary for this signal?</summary>
 
-**Answer:** Both runs detected the single sparse SNP at 36276581 -- but the imputed run *also* found **four additional genome-wide-significant SNPs within 10 kb** (36276230, 36279104, 36281936, 36282430). That's the fine-mapping payoff: without imputation you have one peak SNP; with imputation you have a credible set.
+**Answer:** Both runs detected the single sparse SNP at 36276581 -- but the imputed run *also* found **four additional genome-wide-significant SNPs within 10 kb** (36276230, 36279104, 36281936, 36282430). Imputation gives more variants to examine at a peak. It is not a credible set: that needs a fine-mapping method applied to an association that survives ancestry correction.
 
 </details>
 
