@@ -46,6 +46,12 @@ features:
     linkText: AGVD session
 ---
 
+::: info This workshop took place on 20 April 2026
+These pages are kept for self-paced use. Times, room details and "on the day"
+notes describe the live session, and screenshots show the services as they were
+in April 2026.
+:::
+
 ## Workshop at a Glance
 
 <!-- markdownlint-disable MD013 MD060 -->

@@ -178,14 +178,25 @@ sections:
 
 ### Exercise 3 -- ACMG BA1/BS1 implications
 
-For a candidate pathogenic variant, check whether its
-AGVD African MAF exceeds the ACMG **BA1** (>5%) or
-**BS1** (>1%) thresholds. Does the classification
-change once you use a population-appropriate
-frequency? (This is the clinical motivation for
-AGVD.) Try `17-43039818-G-A`: AGVD MAF is 1.30%, so
-**BS1 is met** based on AGVD data but not on
-gnomAD-global.
+ACMG/AMP criteria use population frequency as
+evidence that a variant is benign: **BA1** (stand
+alone) and **BS1** (strong). The general BA1 cut-off
+is an allele frequency above 5%. Many genes have
+their own, much stricter thresholds from a ClinGen
+expert panel, and those replace the general ones.
+
+For BRCA1 the
+[ENIGMA expert panel](https://cspec.genome.network/cspec/ui/svi/doc/GN092)
+sets BA1 above 0.1% and BS1 above 0.01%, applied to
+the gnomAD filtering allele frequency.
+
+Try `17-43039818-G-A`. AGVD reports a MAF of 1.30%
+and gnomAD 0.44%, both far above the BRCA1
+thresholds. Discuss: which frequency and which
+threshold does the specification ask you to use, and
+what would an African frequency add for a variant
+that is rare or absent in gnomAD? Check the current
+specification before classifying a real variant.
 
 ## Releases
 
@@ -232,6 +243,4 @@ for the current list.
 - Help: <https://agvd.afrigen-d.org/help>
 - Documentation repo:
   <https://github.com/AfriGen-D/agvd-docs>
-- Back-end (nyame auth):
-  <https://github.com/AfriGen-D/nyame>
 - AfriGen-D: <https://afrigen-d.org>

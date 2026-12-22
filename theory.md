@@ -41,7 +41,7 @@ builds the biocuration framing from first principles.
 
 ---
 
-## 1. African genetic diversity (≈6 min live; ~10 min with extended reading)
+## 1. African genetic diversity (≈6 min live; ~10 min with extended reading) {#african-genetic-diversity}
 
 ### The oldest branch
 
@@ -194,8 +194,9 @@ AWI-Gen. Lower **non-reference discordance rate
 | KGP 1000G (Michigan / Sanger) | 6.74 – 7.01 % |
 | HRC | 7.64 % ± 2.28 % |
 
-The African-specific AGR panel halved TOPMed's
-discordance and was ~70% more accurate than HRC --
+The African-specific AGR panel cut TOPMed's
+discordance by more than a third and HRC's by about
+70% --
 despite being **about 20× smaller** than TOPMed. Size
 is not destiny; **population match** is.
 

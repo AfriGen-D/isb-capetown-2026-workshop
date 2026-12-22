@@ -215,11 +215,16 @@ Output per imputed variant:
 | **R² 0.3 -- 0.8** | Moderate quality -- filter by MAF, interpret with care |
 | **R² < 0.3** | Low quality -- generally filter out |
 
-Imputation R² is **not** the same as a regression R².
-It is the correlation between imputed dosage and the
-truth (estimated from held-out samples), squared.
-Both metric types can be computed per variant from
-what the panel already knows about each position.
+Imputation R² is an estimate, not a comparison with
+the truth. Minimac4 computes it from how much the
+imputed dosages vary compared with the variance
+expected from the allele frequency: confident calls
+vary almost as much as real genotypes, uncertain
+calls shrink towards the mean. True accuracy (the
+squared correlation between dosage and real genotype)
+can only be measured where real genotypes are
+available, for example at typed sites that are masked
+and re-imputed.
 
 ## 4. Imputation tools -- the engines
 
@@ -276,7 +281,7 @@ targets.
 - **Strand / allele flips.** If your REF is the
   panel's ALT for a variant, you need to flip or
   drop before imputation
-  (see [Allele Switch Checker](/tutorial#allele-switch-checker-checkref)).
+  (see [Allele Switch Checker](/tutorial#allele-switch-checker)).
 - **Population mismatch.** European-weighted panel
   on African samples → R² distribution shifts left,
   Manhattan plot under-counts variants.
